@@ -9,7 +9,6 @@
 #define CHARACTERISTIC_UUID "00001102-0000-1000-8000-00805F9B34FB"
 
 // Service data (can be any value)
-static uint8_t service_data[] = {0x01, 0x02, 0x03, 0x04};
 static uint8_t characteristic_data[] = {0x01, 0x02, 0x03, 0x04};
 
 void app_init() {
@@ -25,14 +24,6 @@ void app_init() {
     int tx_power = 10;
     esp_ble_gap_set_tx_power(tx_power);
 
-    // Create service
-    esp_bt_uuid_t service_uuid;
-    esp_bt_uuid_set(&service_uuid, SERVICE_UUID);
-
-    // Create characteristic
-    esp_bt_uuid_t characteristic_uuid;
-    esp_bt_uuid_set(&characteristic_uuid, CHARACTERISTIC_UUID);
-
     // Create service and characteristic
     esp_gatt_create_service(SERVICE_UUID, 0, 0);
     esp_gatt_create_char(CHARACTERISTIC_UUID, ESP_GATT_CHAR_PROPERTIES_READ, 0, 0, 0);
@@ -40,9 +31,26 @@ void app_init() {
     // Set characteristic value
     esp_gatt_set_char_value(CHARACTERISTIC_UUID, characteristic_data, 4);
 
-    // Start advertising
-    uint8_t advertise_data[] = {0x02, 0x01, 0x02, 0x01, 0x03, 0x03, 0x04, 0x05};
-    esp_ble_gap_start_advertising();
+    // Configure and start advertising
+    esp_ble_advertise_config_t config = {
+        .adv_data = {
+            .data = {
+                0x02, 0x11, 0x00, 0x00, 0x11, 0x01, 0x00, 0x00, 0x10, 0x00, 0x80, 0x00, 0x5F, 0x9B, 0x34, 0xFB
+            },
+            .len = 16
+        },
+        .scan_response = {
+            .data = {
+                0x02, 0x01, 0x02, 0x01, 0x03, 0x03, 0x04, 0x05
+            },
+            .len = 8
+        },
+        .max_adv_interval = 160,
+        .min_adv_interval = 160,
+        .adv_type = ADV_TYPE_GAP_ADV_NONCONN_ADV
+    };
+
+    esp_ble_gap_start_advertising(&config);
 }
 
 void app_main() {
